@@ -24,6 +24,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        mavenLocal { content { includeGroup("org.prauga.cloud") } }
     }
 }
 
