@@ -69,11 +69,10 @@ constructor(
 
     private fun readVitalsFor(tab: DeviceInfoTab) {
         if (tab !in TabsNeedingVitals || vitalsJob != null) return
-        vitalsJob =
-            viewModelScope.launch {
-                val vitals = deviceRepository.vitals()
-                readings.update { it.copy(vitals = vitals) }
-            }
+        vitalsJob = viewModelScope.launch {
+            val vitals = deviceRepository.vitals()
+            readings.update { it.copy(vitals = vitals) }
+        }
     }
 
     private fun uiState(readings: DeviceReadings, tab: DeviceInfoTab): DeviceInfoUiState {

@@ -54,8 +54,9 @@ internal sealed interface InfoText {
         when (this) {
             is Raw -> text
             is Res -> {
-                val formatArgs =
-                    args.map { if (it is InfoText) it.resolve(resources, format) else it }
+                val formatArgs = args.map {
+                    if (it is InfoText) it.resolve(resources, format) else it
+                }
                 resources.getString(id, *formatArgs.toTypedArray())
             }
             is Joined -> parts.joinToString(separator) { it.resolve(resources, format) }

@@ -3,6 +3,9 @@
 
 package org.prauga.toolkit.core.model
 
+private const val PIXELS_PER_MEGAPIXEL = 1_000_000f
+private const val MICRONS_PER_MILLIMETRE = 1000f
+
 /** Everything the device screen shows that the profile does not already carry. */
 data class DeviceDetails(
     val build: BuildDetails,
@@ -82,11 +85,11 @@ data class CameraInfo(
     val maxDigitalZoom: Float?,
 ) {
     val megapixels: Float
-        get() = widthPx.toFloat() * heightPx / 1_000_000f
+        get() = widthPx.toFloat() * heightPx / PIXELS_PER_MEGAPIXEL
 
     /** Sensor pitch in micrometres, from the die size over the pixel count. */
     val pixelSizeMicrons: Float?
-        get() = sensorWidthMm?.takeIf { widthPx > 0 }?.let { it * 1000f / widthPx }
+        get() = sensorWidthMm?.takeIf { widthPx > 0 }?.let { it * MICRONS_PER_MILLIMETRE / widthPx }
 }
 
 data class CodecSummary(

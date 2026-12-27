@@ -45,11 +45,10 @@ internal class NewsViewModel @Inject constructor(private val repository: NewsRep
 
     private fun load() {
         if (loadJob?.isActive == true) return
-        loadJob =
-            viewModelScope.launch {
-                _state.update { current -> current as? NewsUiState.Ready ?: NewsUiState.Loading }
-                _state.value = repository.news().toUiState()
-            }
+        loadJob = viewModelScope.launch {
+            _state.update { current -> current as? NewsUiState.Ready ?: NewsUiState.Loading }
+            _state.value = repository.news().toUiState()
+        }
     }
 
     private fun DataResult<List<NewsPost>>.toUiState(): NewsUiState =

@@ -59,11 +59,10 @@ constructor(
     private fun loadHeadlines() {
         if (headlinesLoad?.isActive == true) return
         _state.update { it.copy(headlines = HeadlinesState.Loading) }
-        headlinesLoad =
-            viewModelScope.launch {
-                val headlines = newsRepository.news().toHeadlinesState()
-                _state.update { it.copy(headlines = headlines) }
-            }
+        headlinesLoad = viewModelScope.launch {
+            val headlines = newsRepository.news().toHeadlinesState()
+            _state.update { it.copy(headlines = headlines) }
+        }
     }
 
     private fun send(effect: DiscoverEffect) {
