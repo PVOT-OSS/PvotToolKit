@@ -7,6 +7,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.navigation3.runtime.NavKey
 import org.prauga.toolkit.R
+import org.prauga.toolkit.core.designsystem.R as DesignR
 import org.prauga.toolkit.feature.builds.navigation.BuildsRoute
 import org.prauga.toolkit.feature.discover.navigation.DiscoverRoute
 import org.prauga.toolkit.feature.monitor.navigation.MonitorRoute
@@ -28,7 +29,7 @@ internal enum class ToolkitDestination(
     ),
     TUNE(
         route = TuneRoute,
-        iconRes = R.drawable.ic_tab_tune,
+        iconRes = DesignR.drawable.ic_tab_tune,
         labelRes = R.string.tab_tune,
         contentDescriptionRes = R.string.tab_tune_description,
     ),
@@ -40,7 +41,7 @@ internal enum class ToolkitDestination(
     ),
     BUILDS(
         route = BuildsRoute,
-        iconRes = R.drawable.ic_tab_builds,
+        iconRes = DesignR.drawable.ic_tab_builds,
         labelRes = R.string.tab_builds,
         contentDescriptionRes = R.string.tab_builds_description,
     ),

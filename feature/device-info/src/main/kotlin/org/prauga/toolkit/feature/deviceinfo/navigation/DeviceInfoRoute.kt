@@ -13,8 +13,8 @@ import org.prauga.toolkit.feature.deviceinfo.tests.TestsScreen
 @Serializable data object DeviceInfoRoute : NavKey
 
 /** The device screens; the repository caches the reads, so switching between them costs nothing. */
-fun EntryProviderScope<NavKey>.deviceEntries() {
-    entry<DeviceInfoRoute> { DeviceInfoScreen() }
-    entry<SensorsRoute> { SensorsScreen() }
-    entry<TestsRoute> { TestsScreen() }
+fun EntryProviderScope<NavKey>.deviceEntries(onBack: () -> Unit) {
+    entry<DeviceInfoRoute> { DeviceInfoScreen(onBack = onBack) }
+    entry<SensorsRoute> { SensorsScreen(onBack = onBack) }
+    entry<TestsRoute> { TestsScreen(onBack = onBack) }
 }

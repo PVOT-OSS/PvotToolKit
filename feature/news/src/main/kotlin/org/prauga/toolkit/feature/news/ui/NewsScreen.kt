@@ -5,11 +5,9 @@ package org.prauga.toolkit.feature.news.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
@@ -29,25 +27,28 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.coreui.PvotErrorContent
-import com.prauga.pvot.designsystem.components.PvotCard
-import com.prauga.pvot.designsystem.components.PvotScreen
-import com.prauga.pvot.designsystem.components.PvotScreenDefaults
-import com.prauga.pvot.designsystem.components.PvotSkeleton
-import com.prauga.pvot.designsystem.motion.pvotReveal
+import com.prauga.pvot.designsystem.components.PvotStatus
+import com.prauga.pvot.designsystem.components.PvotStatusDot
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
-import com.prauga.pvot.designsystem.theme.PvotShapes
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.time.LocalDate
 import org.prauga.toolkit.core.common.LoadError
+import org.prauga.toolkit.core.designsystem.component.skeletonCards
 import org.prauga.toolkit.core.designsystem.link.openArticle
 import org.prauga.toolkit.core.model.NewsPost
 import org.prauga.toolkit.feature.news.R
 
 private const val SKELETON_CARDS = 4
-private val SkeletonCardHeight = 132.dp
+private const val MESSAGE_HEIGHT_FRACTION = 0.7f
+private val SkeletonHeight = 160.dp
 
 @Composable
-internal fun NewsScreen(modifier: Modifier = Modifier, viewModel: NewsViewModel = hiltViewModel()) {
+internal fun NewsScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: NewsViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val toolbarColor by rememberUpdatedState(MaterialTheme.colorScheme.surface.toArgb())
@@ -62,6 +63,7 @@ internal fun NewsScreen(modifier: Modifier = Modifier, viewModel: NewsViewModel 
 
     NewsContent(
         state = state,
+        onBack = onBack,
         onPostClick = { post -> viewModel.onEvent(NewsEvent.ArticleClicked(post.url)) },
         onRetry = { viewModel.onEvent(NewsEvent.Retry) },
         modifier = modifier,
@@ -71,119 +73,62 @@ internal fun NewsScreen(modifier: Modifier = Modifier, viewModel: NewsViewModel 
 @Composable
 private fun NewsContent(
     state: NewsUiState,
+    onBack: () -> Unit,
     onPostClick: (NewsPost) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    when (state) {
-        NewsUiState.Loading -> {
-            NewsSkeleton(modifier)
-        }
-
-        NewsUiState.Empty -> {
-            CenteredContent(modifier) {
-                PvotEmptyContent(message = stringResource(R.string.news_empty))
-            }
-        }
-
-        is NewsUiState.Failed -> {
-            CenteredContent(modifier) { LoadFailure(error = state.error, onRetry = onRetry) }
-        }
-
-        is NewsUiState.Ready -> {
-            NewsList(
-                posts = state.posts,
-                stale = state.stale,
-                onPostClick = onPostClick,
-                modifier = modifier,
-            )
-        }
-    }
-}
-
-@Composable
-private fun NewsList(
-    posts: List<NewsPost>,
-    stale: Boolean,
-    onPostClick: (NewsPost) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    PvotScreen(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PvotScreenDefaults.contentPadding(),
+    PvotSubScreen(
+        title = stringResource(R.string.news_title),
+        onBack = onBack,
+        modifier = modifier,
     ) {
-        item(key = "header") { Header() }
-
-        if (stale) {
-            item(key = "stale") { OfflineNotice() }
+        when (state) {
+            NewsUiState.Loading -> skeletonCards(count = SKELETON_CARDS, height = SkeletonHeight)
+            NewsUiState.Empty ->
+                centered { PvotEmptyContent(message = stringResource(R.string.news_empty)) }
+            is NewsUiState.Failed ->
+                centered { LoadFailure(error = state.error, onRetry = onRetry) }
+            is NewsUiState.Ready -> posts(state, onPostClick)
         }
-
-        newsItems(posts, onPostClick)
     }
 }
 
 /** Only the newest post carries its cover, matching the website. */
-private fun LazyListScope.newsItems(posts: List<NewsPost>, onPostClick: (NewsPost) -> Unit) {
-    val featuredId = posts.firstOrNull()?.id
-    itemsIndexed(items = posts, key = { _, post -> post.id }) { index, post ->
+private fun LazyListScope.posts(state: NewsUiState.Ready, onPostClick: (NewsPost) -> Unit) {
+    if (state.stale) item(key = "stale") { OfflineNotice() }
+    itemsIndexed(items = state.posts, key = { _, post -> post.id }) { index, post ->
         NewsCard(
             post = post,
             onClick = { onPostClick(post) },
-            showCover = post.id == featuredId,
+            showCover = index == 0,
             revealIndex = index,
         )
     }
 }
 
-@Composable
-private fun NewsSkeleton(modifier: Modifier = Modifier) {
-    PvotScreen(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PvotScreenDefaults.contentPadding(),
-        verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
-    ) {
-        item(key = "header") { Header() }
-        items(SKELETON_CARDS) {
-            PvotSkeleton(
-                modifier = Modifier.fillMaxWidth().height(SkeletonCardHeight),
-                shape = PvotShapes.Card,
-            )
+private fun LazyListScope.centered(content: @Composable () -> Unit) {
+    item(key = "message") {
+        Box(
+            modifier = Modifier.fillMaxWidth().fillParentMaxHeight(MESSAGE_HEIGHT_FRACTION),
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
         }
     }
 }
 
 @Composable
-private fun Header() {
-    Column(
-        modifier = Modifier.fillMaxWidth().pvotReveal(0).padding(bottom = PvotSpacing.XS),
-        verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
-    ) {
-        Text(
-            text = stringResource(R.string.news_kicker),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.tertiary,
-        )
-        Text(
-            text = stringResource(R.string.news_title),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = stringResource(R.string.news_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
 private fun OfflineNotice() {
-    PvotCard(modifier = Modifier.fillMaxWidth()) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PvotStatusDot(PvotStatus.Warning)
         Text(
             text = stringResource(R.string.news_offline_copy),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = PvotSpacing.M, vertical = PvotSpacing.S),
         )
     }
 }
@@ -211,17 +156,12 @@ private fun LoadFailure(error: LoadError, onRetry: () -> Unit) {
     PvotErrorContent(title = title, message = message, onRetry = onRetry)
 }
 
-@Composable
-private fun CenteredContent(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
-}
-
 private val PreviewPosts =
     listOf(
         NewsPost(
             id = "2026-08-12-stormbreaker-clang-default",
             title = "StormBreaker Clang is now our default toolchain",
-            date = LocalDate.of(2026, 8, 12),
+            date = LocalDate.parse("2026-08-12"),
             tag = "Toolchain",
             author = "Saalim Quadri",
             summary =
@@ -234,7 +174,7 @@ private val PreviewPosts =
         NewsPost(
             id = "2026-08-11-we-are-alive",
             title = "We're alive, and we're building again",
-            date = LocalDate.of(2026, 8, 11),
+            date = LocalDate.parse("2026-08-11"),
             tag = "Announcement",
             author = "Saalim Quadri",
             summary = "It went quiet for a while. It never went away.",
@@ -250,6 +190,7 @@ private fun NewsReadyPreview() {
     PvotAppTheme {
         NewsContent(
             state = NewsUiState.Ready(PreviewPosts, stale = false),
+            onBack = {},
             onPostClick = {},
             onRetry = {},
         )
@@ -262,6 +203,7 @@ private fun NewsOfflinePreview() {
     PvotAppTheme {
         NewsContent(
             state = NewsUiState.Ready(PreviewPosts, stale = true),
+            onBack = {},
             onPostClick = {},
             onRetry = {},
         )
@@ -272,6 +214,11 @@ private fun NewsOfflinePreview() {
 @Composable
 private fun NewsFailedPreview() {
     PvotAppTheme {
-        NewsContent(state = NewsUiState.Failed(LoadError.OFFLINE), onPostClick = {}, onRetry = {})
+        NewsContent(
+            state = NewsUiState.Failed(LoadError.OFFLINE),
+            onBack = {},
+            onPostClick = {},
+            onRetry = {},
+        )
     }
 }

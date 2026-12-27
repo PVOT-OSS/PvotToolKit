@@ -4,11 +4,9 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <resources>
-    <string name="device_info_kicker">device</string>
 
-    <string name="tests_kicker">tests</string>
     <string name="tests_title">Hardware checks</string>
-    <string name="tests_description">Run each one and confirm the hardware behaves. Nothing is wired up yet.</string>
+    <string name="tests_description">Not available yet. Each check will let you confirm that a part of the hardware works.</string>
     <string name="tests_not_run">Not run</string>
     <string name="test_display">Display</string>
     <string name="test_touch">Touch</string>
@@ -27,8 +25,6 @@ SPDX-License-Identifier: Apache-2.0
     <string name="test_fingerprint">Fingerprint</string>
     <string name="test_battery">Battery</string>
 
-    <string name="sensors_kicker">sensors</string>
-    <string name="sensors_available">Available</string>
     <string name="sensors_subtitle">%1$s · %2$s</string>
     <plurals name="sensors_count">
         <item quantity="one">%1$d sensor</item>
@@ -170,4 +166,6 @@ SPDX-License-Identifier: Apache-2.0
     <string name="device_info_pixels">%1$d × %2$d</string>
     <string name="device_info_yes">Yes</string>
     <string name="device_info_no">No</string>
+    <string name="device_info_title">Device</string>
+    <string name="sensors_title">Sensors</string>
 </resources>

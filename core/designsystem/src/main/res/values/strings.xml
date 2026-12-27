@@ -4,8 +4,6 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <resources>
-    <string name="back">Back</string>
-
     <string name="format_unknown">—</string>
     <string name="format_mhz">%1$.0f MHz</string>
     <string name="format_ghz">%1$.2f GHz</string>

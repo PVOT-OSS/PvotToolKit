@@ -4,12 +4,10 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <resources>
-    <string name="monitor_kicker">monitor</string>
-    <string name="monitor_title">Live metrics</string>
+    <string name="monitor_title">Monitor</string>
     <string name="monitor_description">Read without root. What is missing needs a StormBreaker kernel.</string>
 
     <string name="monitor_cpu">CPU</string>
-    <string name="monitor_cpu_kicker">cpu</string>
     <string name="monitor_cluster">Cluster %1$d</string>
     <string name="monitor_core">Core %1$d</string>
     <string name="monitor_governor">Governor</string>
@@ -57,7 +55,6 @@ SPDX-License-Identifier: Apache-2.0
     <string name="monitor_thermal_emergency">Emergency</string>
     <string name="monitor_thermal_shutdown">Shutdown</string>
 
-    <string name="monitor_tap_detail">Tap for detail</string>
     <string name="monitor_collecting">Collecting…</string>
     <string name="monitor_cores_summary">%1$d cores · %2$d clusters</string>
     <string name="monitor_cluster_peak">Cluster %1$d peak</string>

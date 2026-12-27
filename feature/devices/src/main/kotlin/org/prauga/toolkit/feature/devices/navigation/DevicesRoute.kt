@@ -11,6 +11,6 @@ import org.prauga.toolkit.feature.devices.ui.DevicesScreen
 
 @Serializable data object DevicesRoute : NavKey
 
-fun EntryProviderScope<NavKey>.devicesEntry() {
-    entry<DevicesRoute>(metadata = FullScreenMetadata) { DevicesScreen() }
+fun EntryProviderScope<NavKey>.devicesEntry(onBack: () -> Unit) {
+    entry<DevicesRoute>(metadata = FullScreenMetadata) { DevicesScreen(onBack = onBack) }
 }

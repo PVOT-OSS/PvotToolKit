@@ -5,5 +5,5 @@ SPDX-License-Identifier: Apache-2.0
 
 <resources>
     <string name="builds_title">Builds</string>
-    <string name="builds_description">Kernel releases and changelogs, with checksums, for your device. Install history and boot image backups will live here too.</string>
+    <string name="builds_description">Not available yet. Kernel releases for your device will live here, with changelogs, checksums, install history and boot image backups.</string>
 </resources>

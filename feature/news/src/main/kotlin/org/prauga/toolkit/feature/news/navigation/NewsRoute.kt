@@ -11,6 +11,6 @@ import org.prauga.toolkit.feature.news.ui.NewsScreen
 
 @Serializable data object NewsRoute : NavKey
 
-fun EntryProviderScope<NavKey>.newsEntry() {
-    entry<NewsRoute>(metadata = FullScreenMetadata) { NewsScreen() }
+fun EntryProviderScope<NavKey>.newsEntry(onBack: () -> Unit) {
+    entry<NewsRoute>(metadata = FullScreenMetadata) { NewsScreen(onBack = onBack) }
 }

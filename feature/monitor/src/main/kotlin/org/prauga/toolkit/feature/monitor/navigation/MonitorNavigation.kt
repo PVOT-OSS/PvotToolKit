@@ -18,6 +18,6 @@ fun EntryProviderScope<NavKey>.monitorEntry(onOpenCpuDetail: () -> Unit) {
     entry<MonitorRoute> { MonitorScreen(onOpenCpuDetail = onOpenCpuDetail) }
 }
 
-fun EntryProviderScope<NavKey>.cpuDetailEntry() {
-    entry<CpuDetailRoute>(metadata = FullScreenMetadata) { CpuDetailScreen() }
+fun EntryProviderScope<NavKey>.cpuDetailEntry(onBack: () -> Unit) {
+    entry<CpuDetailRoute>(metadata = FullScreenMetadata) { CpuDetailScreen(onBack = onBack) }
 }

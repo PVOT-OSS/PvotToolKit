@@ -7,6 +7,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.navigation3.runtime.NavKey
 import org.prauga.toolkit.R
+import org.prauga.toolkit.core.designsystem.R as DesignR
 import org.prauga.toolkit.feature.deviceinfo.navigation.DeviceInfoRoute
 import org.prauga.toolkit.feature.deviceinfo.navigation.SensorsRoute
 import org.prauga.toolkit.feature.deviceinfo.navigation.TestsRoute
@@ -20,7 +21,7 @@ internal enum class DeviceDestination(
 ) {
     HARDWARE(
         route = DeviceInfoRoute,
-        iconRes = R.drawable.ic_tab_hardware,
+        iconRes = DesignR.drawable.ic_tab_hardware,
         labelRes = R.string.tab_device_hw,
         contentDescriptionRes = R.string.tab_device_hw_description,
     ),

@@ -6,7 +6,6 @@ package org.prauga.toolkit.feature.monitor.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -21,64 +20,62 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotCard
-import com.prauga.pvot.designsystem.components.PvotScreen
-import com.prauga.pvot.designsystem.components.PvotScreenDefaults
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.motion.pvotReveal
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.toolkit.core.designsystem.component.MetricLine
 import org.prauga.toolkit.core.designsystem.component.Sparkline
+import org.prauga.toolkit.core.designsystem.component.skeletonCards
 import org.prauga.toolkit.core.designsystem.format.rememberUnitFormatter
 import org.prauga.toolkit.core.model.CpuCluster
 import org.prauga.toolkit.feature.monitor.R
 
 private const val LIST_SEPARATOR = ", "
 
+private const val SKELETON_CARDS = 5
+private val SkeletonHeight = 136.dp
 private val CoreChartHeight = 44.dp
 
 @Composable
 internal fun CpuDetailScreen(
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CpuDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    CpuDetailContent(state = state, modifier = modifier)
+    CpuDetailContent(state = state, onBack = onBack, modifier = modifier)
 }
 
 @Composable
-private fun CpuDetailContent(state: CpuDetailUiState, modifier: Modifier = Modifier) {
-    PvotScreen(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PvotScreenDefaults.contentPadding(),
+private fun CpuDetailContent(
+    state: CpuDetailUiState,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PvotSubScreen(
+        title = stringResource(R.string.monitor_detail_cpu),
+        onBack = onBack,
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
     ) {
-        item(key = "header") {
-            Column(
-                modifier = Modifier.fillMaxWidth().pvotReveal(0),
-                verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
-            ) {
-                Text(
-                    text = stringResource(R.string.monitor_cpu_kicker),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-                Text(
-                    text = stringResource(R.string.monitor_detail_cpu),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = stringResource(R.string.monitor_detail_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        item(key = "intro") {
+            Text(
+                text = stringResource(R.string.monitor_detail_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+        if (state.cores.isEmpty()) skeletonCards(count = SKELETON_CARDS, height = SkeletonHeight)
 
-        items(items = state.cores, key = { "core-${it.index}" }) { core ->
-            CoreChart(core = core, revealIndex = core.index + 1)
+        items(items = state.cores, key = { "core-${it.index}" }, contentType = { "core" }) { core ->
+            CoreChart(core = core, revealIndex = core.index)
         }
-
-        items(items = state.clusters, key = { "cluster-${it.id}" }) { cluster ->
+        items(
+            items = state.clusters,
+            key = { "cluster-${it.id}" },
+            contentType = { "cluster" },
+        ) { cluster ->
             ClusterCard(cluster)
         }
     }
@@ -117,7 +114,7 @@ private fun CoreChart(core: CpuCoreState, revealIndex: Int) {
             }
             Sparkline(
                 values = core.loadHistory,
-                contentDescription = stringResource(R.string.monitor_core, core.index),
+                contentDescription = null,
                 domain = 0f..1f,
                 height = CoreChartHeight,
             )
@@ -147,8 +144,8 @@ private fun ClusterCard(cluster: CpuCluster) {
         ) {
             Text(
                 text = stringResource(R.string.monitor_cluster, cluster.id),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             MetricLine(
                 stringResource(R.string.monitor_freq_range),
@@ -208,5 +205,5 @@ private fun CpuDetailPreview() {
         listOf(0.2f, 0.6f).mapIndexed { core, load ->
             CpuCoreState(core, listOf(0.1f, load / 2, load), load, 1_017_600, cluster)
         }
-    PvotAppTheme { CpuDetailContent(state = CpuDetailUiState(cores, listOf(cluster))) }
+    PvotAppTheme { CpuDetailContent(state = CpuDetailUiState(cores, listOf(cluster)), onBack = {}) }
 }

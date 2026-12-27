@@ -5,10 +5,7 @@ package org.prauga.toolkit.feature.monitor.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,19 +14,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.prauga.pvot.designsystem.components.PvotScreen
-import com.prauga.pvot.designsystem.components.PvotScreenDefaults
+import com.prauga.pvot.designsystem.components.progress.PvotLinearProgress
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import kotlin.math.abs
 import org.prauga.toolkit.core.data.vitals.MetricHistory
-import org.prauga.toolkit.core.designsystem.component.Meter
 import org.prauga.toolkit.core.designsystem.component.MetricCard
 import org.prauga.toolkit.core.designsystem.component.MetricLine
 import org.prauga.toolkit.core.designsystem.component.Sparkline
+import org.prauga.toolkit.core.designsystem.component.TabScreen
+import org.prauga.toolkit.core.designsystem.component.skeletonCards
 import org.prauga.toolkit.core.designsystem.format.rememberUnitFormatter
 import org.prauga.toolkit.core.model.BatteryVitals
 import org.prauga.toolkit.core.model.CpuTopology
@@ -42,6 +41,9 @@ import org.prauga.toolkit.core.model.Vitals
 import org.prauga.toolkit.feature.monitor.R
 
 private const val LIST_SEPARATOR = ", "
+private const val SKELETON_CARDS = 4
+private val SkeletonHeight = 168.dp
+private val ShareBarHeight = 6.dp
 
 @Composable
 internal fun MonitorScreen(
@@ -76,65 +78,52 @@ private fun MonitorContent(
     val vitals = state.vitals
     val history = state.history
 
-    PvotScreen(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PvotScreenDefaults.contentPadding(),
+    TabScreen(
+        title = stringResource(R.string.monitor_title),
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
     ) {
-        item(key = "header") { Header() }
+        item(key = "intro") {
+            Text(
+                text = stringResource(R.string.monitor_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (vitals == null) {
+            skeletonCards(count = SKELETON_CARDS, height = SkeletonHeight)
+            return@TabScreen
+        }
 
         state.profile?.cpu?.let { topology ->
             item(key = "cpu") {
-                CpuCard(topology, vitals, history, revealIndex = 1, onClick = onCpuCardClick)
+                CpuCard(topology, vitals, history, revealIndex = 0, onClick = onCpuCardClick)
             }
         }
-        vitals?.memory?.let { memory ->
-            item(key = "memory") { MemoryCard(memory, history, revealIndex = 2) }
+        vitals.memory?.let { memory ->
+            item(key = "memory") { MemoryCard(memory, history, revealIndex = 1) }
         }
-        vitals?.battery?.let { battery ->
-            item(key = "battery") { BatteryCard(battery, history, revealIndex = 3) }
+        vitals.battery?.let { battery ->
+            item(key = "battery") { BatteryCard(battery, history, revealIndex = 2) }
         }
-        vitals?.network?.let { network ->
-            item(key = "network") { NetworkCard(network, history, revealIndex = 4) }
+        vitals.network?.let { network ->
+            item(key = "network") { NetworkCard(network, history, revealIndex = 3) }
         }
-        vitals?.storage?.let { storage ->
-            item(key = "storage") { StorageCard(storage, revealIndex = 5) }
+        vitals.storage?.let { storage ->
+            item(key = "storage") { StorageCard(storage, revealIndex = 4) }
         }
-        vitals?.let { item(key = "uptime") { UptimeCard(it.sleep, revealIndex = 6) } }
-        state.profile?.gpu?.let { gpu -> item(key = "gpu") { GpuCard(gpu, revealIndex = 7) } }
-        vitals?.thermal?.labelRes()?.let { label ->
-            item(key = "thermal") { ThermalCard(label, revealIndex = 8) }
+        item(key = "uptime") { UptimeCard(vitals.sleep, revealIndex = 5) }
+        state.profile?.gpu?.let { gpu -> item(key = "gpu") { GpuCard(gpu, revealIndex = 6) } }
+        vitals.thermal.labelRes()?.let { label ->
+            item(key = "thermal") { ThermalCard(label, revealIndex = 7) }
         }
-    }
-}
-
-@Composable
-private fun Header() {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(bottom = PvotSpacing.S),
-        verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
-    ) {
-        Text(
-            text = stringResource(R.string.monitor_kicker),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.tertiary,
-        )
-        Text(
-            text = stringResource(R.string.monitor_title),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = stringResource(R.string.monitor_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
 @Composable
 private fun CpuCard(
     topology: CpuTopology,
-    vitals: Vitals?,
+    vitals: Vitals,
     history: MetricHistory,
     revealIndex: Int,
     onClick: () -> Unit,
@@ -143,15 +132,14 @@ private fun CpuCard(
     MetricCard(
         title = stringResource(R.string.monitor_cpu),
         value =
-            vitals?.load?.average?.let { format.percent(it) }
+            vitals.load?.average?.let { format.percent(it) }
                 ?: stringResource(R.string.monitor_collecting),
-        caption = stringResource(R.string.monitor_tap_detail),
         revealIndex = revealIndex,
         onClick = onClick,
     ) {
         Sparkline(
             values = history.totalLoad,
-            contentDescription = stringResource(R.string.monitor_cpu),
+            contentDescription = null,
             domain = 0f..1f,
         )
 
@@ -161,7 +149,7 @@ private fun CpuCard(
                 topology.coreCount,
                 topology.clusters.size,
             ),
-            vitals?.cpu?.governors?.joinToString(LIST_SEPARATOR).orEmpty(),
+            vitals.cpu?.governors?.joinToString(LIST_SEPARATOR).orEmpty(),
         )
         topology.clusters.forEach { cluster ->
             MetricLine(
@@ -183,7 +171,7 @@ private fun MemoryCard(memory: MemoryVitals, history: MetricHistory, revealIndex
     ) {
         Sparkline(
             values = history.memoryUsed,
-            contentDescription = stringResource(R.string.monitor_memory),
+            contentDescription = null,
             domain = 0f..1f,
         )
         MetricLine(stringResource(R.string.monitor_used), format.bytes(memory.usedBytes))
@@ -201,7 +189,7 @@ private fun BatteryCard(battery: BatteryVitals, history: MetricHistory, revealIn
     ) {
         Sparkline(
             values = history.batteryDrawMicroAmps,
-            contentDescription = stringResource(R.string.monitor_draw),
+            contentDescription = null,
             domain = null,
         )
 
@@ -231,12 +219,22 @@ private fun NetworkCard(network: NetworkVitals, history: MetricHistory, revealIn
     ) {
         Sparkline(
             values = history.networkBytesPerSecond,
-            contentDescription = stringResource(R.string.monitor_network),
+            contentDescription = null,
             domain = null,
         )
         MetricLine(stringResource(R.string.monitor_received), format.bytes(network.rxBytes))
         MetricLine(stringResource(R.string.monitor_sent), format.bytes(network.txBytes))
     }
+}
+
+/** Hidden from TalkBack, which reads the same share as text beside it. */
+@Composable
+private fun ShareBar(fraction: Float) {
+    PvotLinearProgress(
+        progress = { fraction },
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+        height = ShareBarHeight,
+    )
 }
 
 /** Static, so a meter rather than a line implying movement. */
@@ -249,10 +247,7 @@ private fun StorageCard(storage: StorageVitals, revealIndex: Int) {
         caption = stringResource(R.string.monitor_of_total, format.bytes(storage.totalBytes)),
         revealIndex = revealIndex,
     ) {
-        Meter(
-            fraction = storage.usedFraction,
-            contentDescription = stringResource(R.string.monitor_storage),
-        )
+        ShareBar(fraction = storage.usedFraction)
         MetricLine(stringResource(R.string.monitor_used), format.bytes(storage.usedBytes))
         storage.fileSystem?.let { MetricLine(stringResource(R.string.monitor_filesystem), it) }
     }
@@ -267,11 +262,7 @@ private fun UptimeCard(sleep: SleepStats, revealIndex: Int) {
         value = format.duration(sleep.elapsedMillis),
         revealIndex = revealIndex,
     ) {
-        Meter(
-            fraction = sleep.deepSleepFraction,
-            contentDescription = stringResource(R.string.monitor_deep_sleep),
-            color = MaterialTheme.colorScheme.tertiary,
-        )
+        ShareBar(fraction = sleep.deepSleepFraction)
         MetricLine(
             stringResource(R.string.monitor_deep_sleep),
             stringResource(

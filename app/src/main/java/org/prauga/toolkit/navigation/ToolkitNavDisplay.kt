@@ -3,20 +3,22 @@
 
 package org.prauga.toolkit.navigation
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.get
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
-import com.prauga.pvot.designsystem.theme.PvotSpacing
-import org.prauga.toolkit.core.designsystem.component.BackButton
-import org.prauga.toolkit.core.designsystem.navigation.isFullScreen
+import com.prauga.pvot.designsystem.motion.PvotDurations
+import com.prauga.pvot.designsystem.motion.PvotPageTransitions
 import org.prauga.toolkit.feature.builds.navigation.buildsEntry
 import org.prauga.toolkit.feature.deviceinfo.navigation.DeviceInfoRoute
 import org.prauga.toolkit.feature.deviceinfo.navigation.deviceEntries
@@ -41,19 +43,19 @@ internal fun toolkitEntryProvider(navigator: Navigator): (NavKey) -> NavEntry<Na
             onOpenMonitoring = { navigator.navigate(MonitorRoute) },
             onOpenNews = { navigator.navigate(NewsRoute) },
         )
-        deviceEntries()
+        deviceEntries(onBack = navigator::goBack)
         tuneEntry()
         monitorEntry(onOpenCpuDetail = { navigator.navigate(CpuDetailRoute) })
-        cpuDetailEntry()
+        cpuDetailEntry(onBack = navigator::goBack)
         buildsEntry()
         moreEntry(
             onOpenDevices = { navigator.navigate(DevicesRoute) },
             onOpenNews = { navigator.navigate(NewsRoute) },
             onOpenLicenses = { navigator.navigate(LicensesRoute) },
         )
-        newsEntry()
-        devicesEntry()
-        licensesEntry()
+        newsEntry(onBack = navigator::goBack)
+        devicesEntry(onBack = navigator::goBack)
+        licensesEntry(onBack = navigator::goBack)
     }
 
 @Composable
@@ -63,24 +65,29 @@ internal fun ToolkitNavDisplay(
     modifier: Modifier = Modifier,
 ) {
     NavDisplay(
-        entries =
-            navigator.state.toDecoratedEntries { key ->
-                entryProvider(key).framed(onBack = navigator::goBack)
-            },
+        entries = navigator.state.toDecoratedEntries(entryProvider),
         modifier = modifier,
         onBack = navigator::goBack,
+        transitionSpec = {
+            if (betweenSiblings()) siblingFade() else PvotPageTransitions.push()
+        },
+        popTransitionSpec = {
+            if (betweenSiblings()) siblingFade() else PvotPageTransitions.pop()
+        },
+        predictivePopTransitionSpec = {
+            if (betweenSiblings()) siblingFade() else PvotPageTransitions.pop()
+        },
     )
 }
 
-/** Opaque so predictive back hides what is behind; full-screen entries get a back arrow. */
-private fun NavEntry<NavKey>.framed(onBack: () -> Unit): NavEntry<NavKey> {
-    val entry = this
-    return NavEntry(navEntry = entry) {
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            if (entry.metadata.isFullScreen()) {
-                BackButton(onClick = onBack, modifier = Modifier.padding(start = PvotSpacing.XS))
-            }
-            entry.Content()
-        }
-    }
+private fun siblingFade(): ContentTransform =
+    fadeIn(tween(PvotDurations.Short)) togetherWith fadeOut(tween(PvotDurations.Short))
+
+/** Whether both screens are on the nav bar now shown, so neither is above the other. */
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.betweenSiblings(): Boolean {
+    val from = initialState.navBarGroup()
+    return from != null && from == targetState.navBarGroup()
 }
+
+private fun Scene<NavKey>.navBarGroup(): NavBarGroup? =
+    entries.lastOrNull()?.metadata?.get(NavBarGroupKey)

@@ -7,12 +7,8 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,24 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.prauga.pvot.designsystem.components.PvotBottomSheet
-import com.prauga.pvot.designsystem.components.PvotScreen
-import com.prauga.pvot.designsystem.components.PvotScreenDefaults
-import com.prauga.pvot.designsystem.components.PvotSheetItem
-import com.prauga.pvot.designsystem.motion.pvotReveal
+import com.prauga.pvot.designsystem.components.PvotChoiceSheet
+import com.prauga.pvot.designsystem.components.list.PvotListGroup
+import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
+import com.prauga.pvot.designsystem.components.list.PvotSwitchRow
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
-import com.prauga.pvot.designsystem.theme.PvotSpacing
-import org.prauga.toolkit.core.designsystem.component.ActionRow
-import org.prauga.toolkit.core.designsystem.component.SettingsGroup
-import org.prauga.toolkit.core.designsystem.component.ValueRow
+import org.prauga.toolkit.core.designsystem.component.ReadoutRow
+import org.prauga.toolkit.core.designsystem.component.TabScreen
 import org.prauga.toolkit.core.designsystem.link.openArticle
 import org.prauga.toolkit.core.model.AppVersion
 import org.prauga.toolkit.core.model.LinkItem
@@ -94,42 +82,16 @@ private fun MoreContent(
     onEvent: (MoreEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PvotScreen(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PvotScreenDefaults.contentPadding(),
-    ) {
-        item(key = "header") { Header() }
+    var choosingTheme by rememberSaveable { mutableStateOf(false) }
 
-        item(key = "browse") {
-            BrowseGroup(
-                onOpenDevices = { onEvent(MoreEvent.DevicesClicked) },
-                onOpenNews = { onEvent(MoreEvent.NewsClicked) },
-            )
+    TabScreen(title = stringResource(R.string.more_title), modifier = modifier) {
+        item(key = "browse") { BrowseGroup(onEvent) }
+        item(key = "app") {
+            AppGroup(state = state, onEvent = onEvent, onChooseTheme = { choosingTheme = true })
         }
-
-        item(key = "battery") {
-            BatteryMonitorGroup(
-                enabled = state.batteryMonitorEnabled,
-                onToggle = { onEvent(MoreEvent.BatteryMonitorToggled(it)) },
-            )
+        items(items = state.sections, key = { it.id }) { section ->
+            LinkGroup(section = section, onLinkClick = { onEvent(MoreEvent.LinkClicked(it)) })
         }
-
-        item(key = "appearance") {
-            SettingsGroup(title = stringResource(R.string.more_appearance)) {
-                ThemeRow(
-                    selected = state.theme,
-                    onSelect = { onEvent(MoreEvent.ThemeSelected(it)) },
-                )
-            }
-        }
-
-        items(state.sections.size, key = { state.sections[it].id }) { index ->
-            LinkGroup(
-                section = state.sections[index],
-                onLinkClick = { onEvent(MoreEvent.LinkClicked(it)) },
-            )
-        }
-
         item(key = "about") {
             AboutGroup(
                 appVersion = state.appVersion,
@@ -137,138 +99,105 @@ private fun MoreContent(
             )
         }
     }
-}
 
-/** Off by default: no discharge history exists before the user opts in. */
-@Composable
-private fun BatteryMonitorGroup(enabled: Boolean, onToggle: (Boolean) -> Unit) {
-    SettingsGroup(title = stringResource(R.string.more_battery)) {
-        ActionRow(
-            label = stringResource(R.string.more_battery_toggle),
-            index = 0,
-            count = 1,
-            description = stringResource(R.string.more_battery_description),
-            trailing =
-                stringResource(
-                    if (enabled) R.string.more_battery_on else R.string.more_battery_off
-                ),
-            onClick = { onToggle(!enabled) },
-            modifier =
-                Modifier.semantics {
-                    role = Role.Switch
-                    toggleableState = ToggleableState(enabled)
-                },
-        )
-    }
+    PvotChoiceSheet(
+        visible = choosingTheme,
+        title = stringResource(R.string.more_theme),
+        entries = ThemePreference.entries.map { stringResource(it.labelRes()) },
+        selected = state.theme.ordinal,
+        onDismiss = { choosingTheme = false },
+        onSelect = { index ->
+            onEvent(MoreEvent.ThemeSelected(ThemePreference.entries[index]))
+            choosingTheme = false
+        },
+    )
 }
 
 @Composable
-private fun BrowseGroup(onOpenDevices: () -> Unit, onOpenNews: () -> Unit) {
-    SettingsGroup(title = stringResource(R.string.more_browse)) {
-        ActionRow(
-            label = stringResource(R.string.more_browse_devices),
-            index = 0,
-            count = 2,
-            description = stringResource(R.string.more_browse_devices_description),
-            onClick = onOpenDevices,
-        )
-        ActionRow(
-            label = stringResource(R.string.more_browse_news),
-            index = 1,
-            count = 2,
-            description = stringResource(R.string.more_browse_news_description),
-            onClick = onOpenNews,
-        )
-    }
-}
-
-@Composable
-private fun Header() {
-    Column(
-        modifier = Modifier.fillMaxWidth().pvotReveal(0),
-        verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
-    ) {
-        Text(
-            text = stringResource(R.string.more_kicker),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.tertiary,
-        )
-        Text(
-            text = stringResource(R.string.more_title),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-    }
-}
-
-@Composable
-private fun LinkGroup(section: LinkSection, onLinkClick: (LinkItem) -> Unit) {
-    SettingsGroup(title = section.title) {
-        section.items.forEachIndexed { index, item ->
-            ActionRow(
-                label = item.label,
-                index = index,
-                count = section.items.size,
-                description = item.description,
-                trailing = stringResource(R.string.more_soon).takeIf { item.soon },
-                enabled = item.openable,
-                onClick = { onLinkClick(item) },
+private fun BrowseGroup(onEvent: (MoreEvent) -> Unit) {
+    PvotListGroup(title = stringResource(R.string.more_browse)) {
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.more_browse_devices),
+                onClick = { onEvent(MoreEvent.DevicesClicked) },
+                summary = stringResource(R.string.more_browse_devices_description),
+            )
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.more_browse_news),
+                onClick = { onEvent(MoreEvent.NewsClicked) },
+                summary = stringResource(R.string.more_browse_news_description),
             )
         }
     }
 }
 
 @Composable
-private fun ThemeRow(selected: ThemePreference, onSelect: (ThemePreference) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-
-    ActionRow(
-        label = stringResource(R.string.more_theme),
-        index = 0,
-        count = 1,
-        trailing = stringResource(selected.labelRes()),
-        onClick = { open = true },
-    )
-    PvotBottomSheet(
-        visible = open,
-        onDismissRequest = { open = false },
-        title = stringResource(R.string.more_theme),
-    ) {
-        ThemePreference.entries.forEach { option ->
-            PvotSheetItem(
-                title = stringResource(option.labelRes()),
-                onClick = {
-                    onSelect(option)
-                    open = false
-                },
-                subtitle =
-                    stringResource(R.string.more_theme_selected).takeIf { option == selected },
+private fun AppGroup(
+    state: MoreUiState,
+    onEvent: (MoreEvent) -> Unit,
+    onChooseTheme: () -> Unit,
+) {
+    PvotListGroup(title = stringResource(R.string.more_settings)) {
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.more_theme),
+                onClick = onChooseTheme,
+                value = stringResource(state.theme.labelRes()),
+                showChevron = false,
             )
+        }
+        item {
+            PvotSwitchRow(
+                title = stringResource(R.string.more_battery_toggle),
+                checked = state.batteryMonitorEnabled,
+                onCheckedChange = { onEvent(MoreEvent.BatteryMonitorToggled(it)) },
+                summary = stringResource(R.string.more_battery_description),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LinkGroup(section: LinkSection, onLinkClick: (LinkItem) -> Unit) {
+    PvotListGroup(title = section.title) {
+        section.items.forEach { link ->
+            item {
+                PvotPreferenceRow(
+                    title = link.label,
+                    onClick = { onLinkClick(link) },
+                    summary = link.description,
+                    value = stringResource(R.string.more_soon).takeIf { link.soon },
+                    showChevron = link.openable,
+                    enabled = link.openable,
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun AboutGroup(appVersion: AppVersion, onOpenLicenses: () -> Unit) {
-    SettingsGroup(title = stringResource(R.string.more_about)) {
-        ValueRow(
-            label = stringResource(R.string.more_about_version),
-            value =
-                stringResource(
-                    R.string.more_about_version_format,
-                    appVersion.name,
-                    appVersion.code,
-                ),
-            index = 0,
-            count = 2,
-        )
-        ActionRow(
-            label = stringResource(R.string.more_about_licenses),
-            index = 1,
-            count = 2,
-            description = stringResource(R.string.more_about_licenses_description),
-            onClick = onOpenLicenses,
-        )
+    PvotListGroup(title = stringResource(R.string.more_about)) {
+        item {
+            ReadoutRow(
+                label = stringResource(R.string.more_about_version),
+                value =
+                    stringResource(
+                        R.string.more_about_version_format,
+                        appVersion.name,
+                        appVersion.code,
+                    ),
+            )
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.more_about_licenses),
+                onClick = onOpenLicenses,
+                summary = stringResource(R.string.more_about_licenses_description),
+            )
+        }
     }
 }
 

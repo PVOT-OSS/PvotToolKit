@@ -5,5 +5,5 @@ SPDX-License-Identifier: Apache-2.0
 
 <resources>
     <string name="tune_title">Tune</string>
-    <string name="tune_description">Governors, frequency caps, I/O scheduler, TCP congestion control and thermal profiles. Needs root.</string>
+    <string name="tune_description">Not available yet. Governors, frequency caps, I/O scheduler, TCP congestion control and thermal profiles will live here, and need root.</string>
 </resources>

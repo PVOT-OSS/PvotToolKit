@@ -6,7 +6,7 @@ package org.prauga.toolkit.feature.discover.ui
 import org.prauga.toolkit.core.common.DataResult
 import org.prauga.toolkit.core.model.NewsPost
 
-private const val HEADLINE_COUNT = 3
+internal const val HEADLINE_COUNT = 3
 
 internal sealed interface HeadlinesState {
     data object Loading : HeadlinesState

@@ -6,7 +6,6 @@ package org.prauga.toolkit.feature.news.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -33,6 +31,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import org.prauga.toolkit.core.model.NewsPost
 import org.prauga.toolkit.feature.news.R
+
+private const val COVER_ASPECT_RATIO = 16f / 9f
+private const val META_SEPARATOR = " · "
 
 /** One post, laid out like the website's news card. */
 @Composable
@@ -60,7 +61,7 @@ internal fun NewsCard(
                 contentDescription = null,
                 modifier =
                     Modifier.fillMaxWidth()
-                        .aspectRatio(16f / 9f)
+                        .aspectRatio(COVER_ASPECT_RATIO)
                         .background(MaterialTheme.colorScheme.surfaceContainerLowest),
                 contentScale = ContentScale.Crop,
             )
@@ -85,54 +86,28 @@ internal fun NewsCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-
-            Text(
-                text = stringResource(R.string.news_read),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
         }
     }
 }
 
 @Composable
 private fun MetaLine(post: NewsPost) {
-    val separator = stringResource(R.string.news_meta_separator)
     val locale = LocalConfiguration.current.locales[0]
     val dateFormat =
         remember(locale) {
             DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
         }
-
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MetaText(post.date.format(dateFormat))
-        MetaText(separator)
-        MetaText(
-            pluralStringResource(
-                R.plurals.news_reading_time,
-                post.readingMinutes,
-                post.readingMinutes,
-            )
+    val readingTime =
+        pluralStringResource(
+            R.plurals.news_reading_time,
+            post.readingMinutes,
+            post.readingMinutes,
         )
-        post.tag?.let {
-            MetaText(separator)
-            Text(
-                text = it,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun MetaText(text: String) {
     Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
+        text =
+            listOfNotNull(post.tag, post.date.format(dateFormat), readingTime)
+                .joinToString(META_SEPARATOR),
+        style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

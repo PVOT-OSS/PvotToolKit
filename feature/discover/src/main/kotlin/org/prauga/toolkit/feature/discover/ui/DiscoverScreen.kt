@@ -5,13 +5,15 @@ package org.prauga.toolkit.feature.discover.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,21 +23,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.prauga.pvot.coreui.PvotSectionHeader
 import com.prauga.pvot.coreui.R as CoreUiR
+import com.prauga.pvot.designsystem.R as PvotR
 import com.prauga.pvot.designsystem.components.PvotCard
-import com.prauga.pvot.designsystem.components.PvotScreen
-import com.prauga.pvot.designsystem.components.PvotScreenDefaults
+import com.prauga.pvot.designsystem.components.PvotSkeleton
+import com.prauga.pvot.designsystem.components.PvotStatus
+import com.prauga.pvot.designsystem.components.PvotStatusDot
+import com.prauga.pvot.designsystem.components.list.PvotListGroup
+import com.prauga.pvot.designsystem.components.list.PvotListGroupScope
+import com.prauga.pvot.designsystem.components.list.PvotListRow
+import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
+import com.prauga.pvot.designsystem.components.progress.PvotLinearProgress
 import com.prauga.pvot.designsystem.motion.pvotReveal
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
+import com.prauga.pvot.designsystem.theme.PvotShapes
 import com.prauga.pvot.designsystem.theme.PvotSpacing
-import org.prauga.toolkit.core.designsystem.component.ActionRow
-import org.prauga.toolkit.core.designsystem.component.SettingsGroup
-import org.prauga.toolkit.core.designsystem.component.ValueRow
+import org.prauga.toolkit.core.designsystem.component.ReadoutRow
+import org.prauga.toolkit.core.designsystem.component.TabScreen
 import org.prauga.toolkit.core.designsystem.format.rememberUnitFormatter
 import org.prauga.toolkit.core.designsystem.link.openArticle
 import org.prauga.toolkit.core.model.BatteryHealth
@@ -47,7 +61,6 @@ import org.prauga.toolkit.core.model.DeviceIdentity
 import org.prauga.toolkit.core.model.DeviceProfile
 import org.prauga.toolkit.core.model.MemoryVitals
 import org.prauga.toolkit.core.model.NetworkVitals
-import org.prauga.toolkit.core.model.NewsPost
 import org.prauga.toolkit.core.model.OsBuild
 import org.prauga.toolkit.core.model.SleepStats
 import org.prauga.toolkit.core.model.SocInfo
@@ -57,6 +70,10 @@ import org.prauga.toolkit.core.model.Vitals
 import org.prauga.toolkit.feature.discover.R
 
 private const val LIST_SEPARATOR = ", "
+private const val PERCENT = 100f
+private val IdentityHeight = 152.dp
+private val VitalsHeight = 300.dp
+private val HeadlineHeight = 44.dp
 
 @Composable
 internal fun DiscoverScreen(
@@ -95,64 +112,52 @@ private fun DiscoverContent(
     onEvent: (DiscoverEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PvotScreen(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PvotScreenDefaults.contentPadding(),
-    ) {
-        state.profile?.let { profile ->
-            item(key = "identity") {
-                IdentityCard(profile.identity, onClick = { onEvent(DiscoverEvent.DeviceClicked) })
+    TabScreen(title = stringResource(R.string.discover_title), modifier = modifier) {
+        item(key = "identity") {
+            val identity = state.profile?.identity
+            if (identity == null) {
+                PvotSkeleton(Modifier.fillMaxWidth().height(IdentityHeight), PvotShapes.Card)
+            } else {
+                IdentityCard(identity, onClick = { onEvent(DiscoverEvent.DeviceClicked) })
             }
         }
-        item(key = "update") { UpdateGroup() }
         item(key = "vitals") {
             VitalsGroup(
-                state.vitals,
+                vitals = state.vitals,
                 onOpenMonitoring = { onEvent(DiscoverEvent.MonitoringClicked) },
             )
         }
-        item(key = "news") {
-            NewsGroup(
-                state.headlines,
-                onHeadlineClick = { post -> onEvent(DiscoverEvent.HeadlineClicked(post.url)) },
-                onRetry = { onEvent(DiscoverEvent.RetryHeadlinesClicked) },
-                onOpenNews = { onEvent(DiscoverEvent.NewsArchiveClicked) },
-            )
-        }
+        item(key = "news") { NewsGroup(headlines = state.headlines, onEvent = onEvent) }
+        item(key = "update") { UpdateGroup() }
     }
 }
 
 @Composable
 private fun IdentityCard(identity: DeviceIdentity, onClick: () -> Unit) {
-    val format = rememberUnitFormatter()
     PvotCard(modifier = Modifier.fillMaxWidth().pvotReveal(0), onClick = onClick) {
         Column(
             modifier = Modifier.padding(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.discover_kicker),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-                Text(
-                    text = stringResource(R.string.discover_tap_detail),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            identity.displayName?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
+            DeviceName(identity)
+            KernelSummary(identity)
+        }
+    }
+}
+
+@Composable
+private fun DeviceName(identity: DeviceIdentity) {
+    val format = rememberUnitFormatter()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS),
+        ) {
+            Text(
+                text = identity.displayName ?: format.unknown,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             Text(
                 text =
                     stringResource(
@@ -161,226 +166,231 @@ private fun IdentityCard(identity: DeviceIdentity, onClick: () -> Unit) {
                         identity.androidRelease ?: format.unknown,
                         identity.sdkInt,
                     ),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = PvotSpacing.S),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-
-            identity.kernelVersion?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            if (identity.kernelBuild.isNotEmpty()) {
-                Text(
-                    text = identity.kernelBuild,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            StatusChip(
-                identity,
-                onClick = onClick,
-                modifier = Modifier.padding(top = PvotSpacing.S),
-            )
         }
+        Icon(
+            painter = painterResource(PvotR.drawable.pvot_ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
-private fun StatusChip(
-    identity: DeviceIdentity,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    SuggestionChip(
-        onClick = onClick,
-        label = {
-            Text(
-                stringResource(
-                    if (identity.isStormBreakerKernel) R.string.discover_kernel_running
-                    else R.string.discover_kernel_stock
-                )
+private fun KernelSummary(identity: DeviceIdentity) {
+    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PvotStatusDot(
+                if (identity.isStormBreakerKernel) PvotStatus.Good else PvotStatus.Neutral
             )
-        },
-        modifier = modifier,
-    )
+            Text(
+                text =
+                    stringResource(
+                        if (identity.isStormBreakerKernel) R.string.discover_kernel_running
+                        else R.string.discover_kernel_stock
+                    ),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        identity.kernelRelease?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 /** Deliberately a placeholder rather than a fake "up to date". */
 @Composable
 private fun UpdateGroup() {
-    SettingsGroup(title = stringResource(R.string.discover_update)) {
-        ActionRow(
-            label = stringResource(R.string.discover_update_unavailable_title),
-            index = 0,
-            count = 1,
-            description = stringResource(R.string.discover_update_unavailable_body),
-            enabled = false,
-            onClick = {},
-        )
+    PvotListGroup(title = stringResource(R.string.discover_update)) {
+        item {
+            PvotListRow(
+                title = { Text(stringResource(R.string.discover_update_unavailable_title)) },
+                supportingText = {
+                    Text(stringResource(R.string.discover_update_unavailable_body))
+                },
+            )
+        }
     }
 }
 
 @Composable
 private fun VitalsGroup(vitals: Vitals?, onOpenMonitoring: () -> Unit) {
-    SettingsGroup(title = stringResource(R.string.discover_vitals)) {
-        val rows =
-            buildList<@Composable (Int, Int) -> Unit> {
-                vitals?.battery?.let { battery -> add { i, n -> BatteryRow(battery, i, n) } }
-                vitals?.memory?.let { memory -> add { i, n -> MemoryRow(memory, i, n) } }
-                vitals?.cpu?.let { cpu ->
-                    add { i, n -> CpuRow(cpu, i, n) }
-                    cpu.governors
-                        .takeIf { it.isNotEmpty() }
-                        ?.let { governors ->
-                            add { i, n ->
-                                ValueRow(
-                                    stringResource(R.string.discover_governor),
-                                    governors.joinToString(LIST_SEPARATOR),
-                                    i,
-                                    n,
-                                )
-                            }
-                        }
-                }
-                add { i, n ->
-                    ActionRow(
-                        label = stringResource(R.string.discover_view_monitoring),
-                        index = i,
-                        count = n,
-                        onClick = onOpenMonitoring,
-                    )
-                }
+    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+        PvotSectionHeader(stringResource(R.string.discover_vitals))
+        if (vitals == null) {
+            PvotSkeleton(Modifier.fillMaxWidth().height(VitalsHeight), PvotShapes.Card)
+        } else {
+            VitalTiles(vitals)
+            PvotListGroup { cpuRows(vitals, onOpenMonitoring) }
+            if (vitals.cpu?.temperatureC == null) {
+                Text(
+                    text = stringResource(R.string.discover_thermal_locked),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-        rows.forEachIndexed { index, row -> row(index, rows.size) }
+        }
     }
+}
 
-    if (vitals != null && vitals.cpu?.temperatureC == null) {
-        Text(
-            text = stringResource(R.string.discover_thermal_locked),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(top = PvotSpacing.S, start = PvotSpacing.XS, end = PvotSpacing.XS),
+@Composable
+private fun VitalTiles(vitals: Vitals) {
+    val format = rememberUnitFormatter()
+    Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+    ) {
+        vitals.battery?.let { battery ->
+            VitalTile(
+                label = stringResource(R.string.discover_battery),
+                value = format.percent(battery.percent),
+                detail = batteryDetail(battery),
+                fraction = battery.percent / PERCENT,
+            )
+        }
+        vitals.memory?.let { memory ->
+            VitalTile(
+                label = stringResource(R.string.discover_memory),
+                value = format.percent(memory.usedFraction),
+                detail =
+                    stringResource(
+                        R.string.discover_memory_value,
+                        format.bytes(memory.usedBytes),
+                        format.bytes(memory.totalBytes),
+                    ),
+                fraction = memory.usedFraction,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.VitalTile(label: String, value: String, detail: String, fraction: Float) {
+    PvotCard(Modifier.weight(1f).fillMaxHeight()) {
+        Column(
+            modifier = Modifier.padding(PvotSpacing.L).semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            PvotLinearProgress(
+                progress = { fraction },
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+            )
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun batteryDetail(battery: BatteryVitals): String {
+    val status =
+        stringResource(
+            if (battery.charging) R.string.discover_battery_charging
+            else R.string.discover_battery_discharging
+        )
+    val format = rememberUnitFormatter()
+    return battery.temperatureC?.let {
+        stringResource(R.string.discover_battery_temperature, status, format.temperature(it))
+    } ?: status
+}
+
+private fun PvotListGroupScope.cpuRows(vitals: Vitals, onOpenMonitoring: () -> Unit) {
+    vitals.cpu?.let { cpu ->
+        item {
+            ReadoutRow(label = stringResource(R.string.discover_cpu), value = cpuFrequency(cpu))
+        }
+        if (cpu.governors.isNotEmpty()) {
+            item {
+                ReadoutRow(
+                    label = stringResource(R.string.discover_governor),
+                    value = cpu.governors.joinToString(LIST_SEPARATOR),
+                )
+            }
+        }
+    }
+    item {
+        PvotPreferenceRow(
+            title = stringResource(R.string.discover_view_monitoring),
+            onClick = onOpenMonitoring,
         )
     }
 }
 
 @Composable
-private fun BatteryRow(battery: BatteryVitals, index: Int, count: Int) {
+private fun cpuFrequency(cpu: CpuVitals): String {
     val format = rememberUnitFormatter()
-    val percent = format.percent(battery.percent)
-    val value =
-        if (battery.charging) {
-            stringResource(R.string.discover_battery_charging, percent)
-        } else {
-            percent
-        }
-    val withTemp =
-        battery.temperatureC?.let {
-            stringResource(R.string.discover_battery_temperature, value, format.temperature(it))
-        } ?: value
-    ValueRow(stringResource(R.string.discover_battery), withTemp, index, count)
-}
-
-@Composable
-private fun MemoryRow(memory: MemoryVitals, index: Int, count: Int) {
-    val format = rememberUnitFormatter()
-    ValueRow(
-        label = stringResource(R.string.discover_memory),
-        value =
-            stringResource(
-                R.string.discover_memory_value,
-                format.bytes(memory.usedBytes),
-                format.bytes(memory.totalBytes),
-            ),
-        index = index,
-        count = count,
+    val current = cpu.perCoreKhz.filterNotNull().maxOrNull() ?: return format.unknown
+    val max = cpu.maxKhz ?: return format.frequency(current)
+    return stringResource(
+        R.string.discover_cpu_value,
+        format.frequency(current),
+        format.frequency(max),
     )
 }
 
 @Composable
-private fun CpuRow(cpu: CpuVitals, index: Int, count: Int) {
-    val format = rememberUnitFormatter()
-    val current = cpu.perCoreKhz.filterNotNull().maxOrNull()
-    val max = cpu.maxKhz
-    val value =
-        when {
-            current == null -> {
-                format.unknown
-            }
-
-            max != null -> {
-                stringResource(
-                    R.string.discover_cpu_value,
-                    format.frequency(current),
-                    format.frequency(max),
-                )
-            }
-
-            else -> {
-                format.frequency(current)
-            }
-        }
-    ValueRow(stringResource(R.string.discover_cpu), value, index, count)
-}
-
-@Composable
-private fun NewsGroup(
-    headlines: HeadlinesState,
-    onHeadlineClick: (NewsPost) -> Unit,
-    onRetry: () -> Unit,
-    onOpenNews: () -> Unit,
-) {
-    SettingsGroup(title = stringResource(R.string.discover_news)) {
-        val rows =
-            buildList<@Composable (Int, Int) -> Unit> {
-                when (headlines) {
-                    HeadlinesState.Loading -> Unit
-                    HeadlinesState.Failed ->
-                        add { i, n ->
-                            ActionRow(
-                                label = stringResource(R.string.discover_news_failed),
-                                index = i,
-                                count = n,
-                                trailing = stringResource(CoreUiR.string.pvot_retry),
-                                onClick = onRetry,
-                            )
-                        }
-                    is HeadlinesState.Ready ->
-                        headlines.posts.forEach { post ->
-                            add { i, n ->
-                                ActionRow(
-                                    label = post.title,
-                                    index = i,
-                                    count = n,
-                                    description = post.tag,
-                                    onClick = { onHeadlineClick(post) },
-                                )
-                            }
-                        }
+private fun NewsGroup(headlines: HeadlinesState, onEvent: (DiscoverEvent) -> Unit) {
+    PvotListGroup(title = stringResource(R.string.discover_news)) {
+        when (headlines) {
+            HeadlinesState.Loading ->
+                repeat(HEADLINE_COUNT) {
+                    item {
+                        PvotSkeleton(
+                            Modifier.fillMaxWidth().padding(PvotSpacing.S).height(HeadlineHeight)
+                        )
+                    }
                 }
-                add { i, n ->
-                    ActionRow(
-                        label = stringResource(R.string.discover_news_all),
-                        index = i,
-                        count = n,
-                        onClick = onOpenNews,
+            HeadlinesState.Failed ->
+                item {
+                    PvotPreferenceRow(
+                        title = stringResource(R.string.discover_news_failed),
+                        onClick = { onEvent(DiscoverEvent.RetryHeadlinesClicked) },
+                        value = stringResource(CoreUiR.string.pvot_retry),
+                        showChevron = false,
                     )
                 }
-            }
-        rows.forEachIndexed { index, row -> row(index, rows.size) }
+            is HeadlinesState.Ready ->
+                headlines.posts.forEach { post ->
+                    item {
+                        PvotPreferenceRow(
+                            title = post.title,
+                            onClick = { onEvent(DiscoverEvent.HeadlineClicked(post.url)) },
+                            summary = post.tag,
+                        )
+                    }
+                }
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.discover_news_all),
+                onClick = { onEvent(DiscoverEvent.NewsArchiveClicked) },
+            )
+        }
     }
 }
 

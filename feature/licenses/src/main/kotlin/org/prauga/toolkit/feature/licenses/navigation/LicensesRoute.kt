@@ -11,6 +11,6 @@ import org.prauga.toolkit.feature.licenses.ui.LicensesScreen
 
 @Serializable data object LicensesRoute : NavKey
 
-fun EntryProviderScope<NavKey>.licensesEntry() {
-    entry<LicensesRoute>(metadata = FullScreenMetadata) { LicensesScreen() }
+fun EntryProviderScope<NavKey>.licensesEntry(onBack: () -> Unit) {
+    entry<LicensesRoute>(metadata = FullScreenMetadata) { LicensesScreen(onBack = onBack) }
 }
