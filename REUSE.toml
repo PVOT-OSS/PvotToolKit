@@ -26,7 +26,7 @@ SPDX-FileCopyrightText = "Gradle Inc."
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
-path = ["fastlane/metadata/android/**/*.txt", "fastlane/metadata/android/**/*.png"]
+path = ["app/dependencies/*.txt", "fastlane/metadata/android/**/*.txt", "fastlane/metadata/android/**/*.png"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Saalim Quadri <danascape@gmail.com>"
 SPDX-License-Identifier = "Apache-2.0"
