@@ -19,7 +19,7 @@ android {
 
     buildTypes {
         debug { applicationIdSuffix = ".dev" }
-        release { optimization { enable = false } }
+        release { optimization { enable = true } }
     }
 }
 
