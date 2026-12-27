@@ -27,9 +27,16 @@ class CpuLoadReaderTest {
     }
 
     @Test
-    fun `a core that never idles reads as fully busy`() {
-        val load = requireNotNull(CpuLoadReader.load(sampleAt(0, 0), sampleAt(1, 0)))
-        assertEquals(1f, requireNotNull(load.perCore.single()), 0.001f)
+    fun `a core whose idle time stood still reads as unknown rather than busy`() {
+        val load = requireNotNull(CpuLoadReader.load(sampleAt(0, 7, 0), sampleAt(1, 7, 500_000)))
+        assertEquals(listOf(null, 0.5f), load.perCore)
+        assertEquals(0.5f, requireNotNull(load.average), 0.001f)
+    }
+
+    @Test
+    fun `a core that wakes from a long sleep reads as idle`() {
+        val load = requireNotNull(CpuLoadReader.load(sampleAt(0, 0), sampleAt(1, 147_000_000)))
+        assertEquals(0f, requireNotNull(load.perCore.single()), 0.001f)
     }
 
     @Test
@@ -46,8 +53,9 @@ class CpuLoadReaderTest {
 
     @Test
     fun `average spans all cores`() {
-        val load = requireNotNull(CpuLoadReader.load(sampleAt(0, 0, 0), sampleAt(1, 1_000_000, 0)))
-        assertEquals(0.5f, requireNotNull(load.average), 0.001f)
+        val load =
+            requireNotNull(CpuLoadReader.load(sampleAt(0, 0, 0), sampleAt(1, 1_000_000, 500_000)))
+        assertEquals(0.25f, requireNotNull(load.average), 0.001f)
     }
 
     @Test
@@ -62,9 +70,10 @@ class CpuLoadReaderTest {
 
     @Test
     fun `a core without idle data reads as unknown rather than busy`() {
-        val load = requireNotNull(CpuLoadReader.load(sampleAt(0, null, 0), sampleAt(1, null, 0)))
-        assertEquals(listOf(null, 1f), load.perCore)
-        assertEquals(1f, requireNotNull(load.average), 0.001f)
+        val load =
+            requireNotNull(CpuLoadReader.load(sampleAt(0, null, 0), sampleAt(1, null, 500_000)))
+        assertEquals(listOf(null, 0.5f), load.perCore)
+        assertEquals(0.5f, requireNotNull(load.average), 0.001f)
     }
 
     @Test

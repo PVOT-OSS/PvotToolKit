@@ -19,6 +19,10 @@ object CpuLoadReader {
         return CpuIdleSample(elapsedNanos = System.nanoTime(), idleMicrosPerCore = idle)
     }
 
+    /**
+     * A core's idle time only advances when it wakes, so one that did not move was either asleep or
+     * busy throughout. It reads as unknown, since nothing an app may read tells the two apart.
+     */
     fun load(first: CpuIdleSample, second: CpuIdleSample): CpuLoad? {
         val windowMicros = TimeUnit.NANOSECONDS.toMicros(second.elapsedNanos - first.elapsedNanos)
         if (windowMicros <= 0) return null
@@ -26,7 +30,7 @@ object CpuLoadReader {
 
         val perCore =
             first.idleMicrosPerCore.zip(second.idleMicrosPerCore) { before, after ->
-                if (before == null || after == null) return@zip null
+                if (before == null || after == null || after == before) return@zip null
                 (1f - (after - before).toFloat() / windowMicros).coerceIn(0f, 1f)
             }
         return CpuLoad(perCore).takeIf { load -> load.perCore.any { it != null } }

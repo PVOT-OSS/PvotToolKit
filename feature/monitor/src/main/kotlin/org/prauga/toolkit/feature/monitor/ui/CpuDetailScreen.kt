@@ -84,7 +84,8 @@ private fun CpuDetailContent(
 @Composable
 private fun CoreChart(core: CpuCoreState, revealIndex: Int) {
     val format = rememberUnitFormatter()
-    val load = core.load?.let { format.percent(it) } ?: format.unknown
+    val load =
+        core.load?.let { format.percent(it) } ?: stringResource(R.string.monitor_core_no_reading)
     PvotCard(modifier = Modifier.fillMaxWidth().pvotReveal(revealIndex)) {
         Column(
             modifier = Modifier.padding(PvotSpacing.L),

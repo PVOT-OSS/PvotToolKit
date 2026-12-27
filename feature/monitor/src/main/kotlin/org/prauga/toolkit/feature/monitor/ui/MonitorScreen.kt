@@ -31,6 +31,7 @@ import org.prauga.toolkit.core.designsystem.component.TabScreen
 import org.prauga.toolkit.core.designsystem.component.skeletonCards
 import org.prauga.toolkit.core.designsystem.format.rememberUnitFormatter
 import org.prauga.toolkit.core.model.BatteryVitals
+import org.prauga.toolkit.core.model.CpuLoad
 import org.prauga.toolkit.core.model.CpuTopology
 import org.prauga.toolkit.core.model.GpuInfo
 import org.prauga.toolkit.core.model.MemoryVitals
@@ -134,6 +135,7 @@ private fun CpuCard(
         value =
             vitals.load?.average?.let { format.percent(it) }
                 ?: stringResource(R.string.monitor_collecting),
+        caption = vitals.load?.let { coresReporting(it) },
         revealIndex = revealIndex,
         onClick = onClick,
     ) {
@@ -157,6 +159,17 @@ private fun CpuCard(
                 cluster.hardwareMaxKhz?.let { format.frequency(it) } ?: format.unknown,
             )
         }
+    }
+}
+
+/** Says how many cores the average covers when some gave no reading. */
+@Composable
+private fun coresReporting(load: CpuLoad): String? {
+    val reporting = load.perCore.count { it != null }
+    return if (reporting == load.perCore.size) {
+        null
+    } else {
+        stringResource(R.string.monitor_cores_reporting, reporting, load.perCore.size)
     }
 }
 

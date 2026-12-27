@@ -63,6 +63,8 @@ SPDX-License-Identifier: Apache-2.0
     <string name="monitor_rate">%1$s/s</string>
     <string name="monitor_of_total">of %1$s</string>
     <string name="monitor_detail_cpu">Per-core load</string>
-    <string name="monitor_detail_note">Each core is its own chart. Load and frequency are separate — they do not share a scale.</string>
+    <string name="monitor_detail_note">Load and clock speed for each core. A core that sleeps or works flat out for a whole sample gives no reading.</string>
     <string name="monitor_thermal_note">Throttling severity from the framework. Exact temperatures need a StormBreaker kernel.</string>
+    <string name="monitor_core_no_reading">No reading</string>
+    <string name="monitor_cores_reporting">Average of %1$d of %2$d cores</string>
 </resources>
