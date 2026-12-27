@@ -18,36 +18,34 @@ internal object CpuTopologyReader {
 
         val cpuinfo = File(CPUINFO).readTextOrNull().orEmpty()
         val parts = parseCoreParts(cpuinfo)
-        val clusters =
-            policies.map { (id, policy) ->
-                val cores =
-                    policy.resolve("related_cpus").readTextOrNull()?.let(::parseCpuList)
-                        ?: listOf(id)
-                CpuCluster(
-                    id = id,
-                    cores = cores,
-                    minKhz = policy.resolve("scaling_min_freq").readIntOrNull(),
-                    maxKhz = policy.resolve("scaling_max_freq").readIntOrNull(),
-                    hardwareMaxKhz = policy.resolve("cpuinfo_max_freq").readIntOrNull(),
-                    availableKhz =
-                        policy
-                            .resolve("scaling_available_frequencies")
-                            .readTextOrNull()
-                            ?.split(' ')
-                            ?.mapNotNull(String::toIntOrNull)
-                            .orEmpty(),
-                    governor = policy.resolve("scaling_governor").readTextOrNull(),
-                    availableGovernors =
-                        policy
-                            .resolve("scaling_available_governors")
-                            .readTextOrNull()
-                            ?.split(' ')
-                            ?.filter { it.isNotBlank() }
-                            .orEmpty(),
-                    partId = parts[cores.firstOrNull()]?.part,
-                    implementer = parts[cores.firstOrNull()]?.implementer,
-                )
-            }
+        val clusters = policies.map { (id, policy) ->
+            val cores =
+                policy.resolve("related_cpus").readTextOrNull()?.let(::parseCpuList) ?: listOf(id)
+            CpuCluster(
+                id = id,
+                cores = cores,
+                minKhz = policy.resolve("scaling_min_freq").readIntOrNull(),
+                maxKhz = policy.resolve("scaling_max_freq").readIntOrNull(),
+                hardwareMaxKhz = policy.resolve("cpuinfo_max_freq").readIntOrNull(),
+                availableKhz =
+                    policy
+                        .resolve("scaling_available_frequencies")
+                        .readTextOrNull()
+                        ?.split(' ')
+                        ?.mapNotNull(String::toIntOrNull)
+                        .orEmpty(),
+                governor = policy.resolve("scaling_governor").readTextOrNull(),
+                availableGovernors =
+                    policy
+                        .resolve("scaling_available_governors")
+                        .readTextOrNull()
+                        ?.split(' ')
+                        ?.filter { it.isNotBlank() }
+                        .orEmpty(),
+                partId = parts[cores.firstOrNull()]?.part,
+                implementer = parts[cores.firstOrNull()]?.implementer,
+            )
+        }
 
         return CpuTopology(
             clusters = clusters,

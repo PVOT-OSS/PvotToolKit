@@ -38,10 +38,9 @@ internal class OsBuildReader(private val properties: SystemProperties) {
             rom = detectRom(),
         )
 
-    internal fun detectRom(): CustomRom? =
-        KNOWN_ROMS.firstNotNullOfOrNull { (key, name) ->
-            properties[key]?.let { CustomRom(name, it) }
-        }
+    internal fun detectRom(): CustomRom? = KNOWN_ROMS.firstNotNullOfOrNull { (key, name) ->
+        properties[key]?.let { CustomRom(name, it) }
+    }
 
     fun readBootState(): BootState =
         BootState(

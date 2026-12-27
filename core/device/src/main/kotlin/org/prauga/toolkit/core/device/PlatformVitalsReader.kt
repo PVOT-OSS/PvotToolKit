@@ -83,15 +83,14 @@ internal class PlatformVitalsReader(context: Context) {
             ?.firstOrNull { it.size > 2 && it[1] == "/data" }
             ?.get(2)
 
-    fun suBinaryPresent(): Boolean =
-        SU_PATHS.any { path ->
-            try {
-                File(path).exists()
-            } catch (e: SecurityException) {
-                Timber.d(e, "Denied %s", path)
-                false
-            }
+    fun suBinaryPresent(): Boolean = SU_PATHS.any { path ->
+        try {
+            File(path).exists()
+        } catch (e: SecurityException) {
+            Timber.d(e, "Denied %s", path)
+            false
         }
+    }
 
     private companion object {
         val SU_PATHS =

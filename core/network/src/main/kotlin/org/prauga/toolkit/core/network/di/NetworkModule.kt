@@ -23,11 +23,10 @@ private const val HTTP_CACHE_BYTES = 8L * 1024 * 1024
 object NetworkModule {
     @Provides
     @Singleton
-    fun httpClientEngine(@ApplicationContext context: Context): HttpClientEngine =
-        OkHttp.create {
-            config {
-                cache(Cache(File(context.cacheDir, "http"), HTTP_CACHE_BYTES))
-                retryOnConnectionFailure(true)
-            }
+    fun httpClientEngine(@ApplicationContext context: Context): HttpClientEngine = OkHttp.create {
+        config {
+            cache(Cache(File(context.cacheDir, "http"), HTTP_CACHE_BYTES))
+            retryOnConnectionFailure(true)
         }
+    }
 }

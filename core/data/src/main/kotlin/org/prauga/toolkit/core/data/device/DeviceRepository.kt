@@ -51,10 +51,9 @@ constructor(
         withContext(ioDispatcher) {
             val first = CpuLoadReader.sample()
             delay(LOAD_WINDOW_MILLIS)
-            val load =
-                first?.let { start ->
-                    CpuLoadReader.sample()?.let { CpuLoadReader.load(start, it) }
-                }
+            val load = first?.let { start ->
+                CpuLoadReader.sample()?.let { CpuLoadReader.load(start, it) }
+            }
             vitalsReader.read(load)
         }
 }

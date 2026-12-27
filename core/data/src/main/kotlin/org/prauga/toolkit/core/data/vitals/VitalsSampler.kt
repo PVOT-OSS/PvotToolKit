@@ -34,9 +34,10 @@ constructor(deviceRepository: DeviceRepository, @ApplicationScope scope: Corouti
 }
 
 // Reads back to back: each read spans the load window, which is the sampling interval.
-internal fun vitalsSamples(read: suspend () -> Vitals): Flow<VitalsSample> =
-    flow { while (currentCoroutineContext().isActive) emit(read()) }
-        .runningFold<Vitals, VitalsSample?>(null) { last, vitals ->
-            VitalsSample(vitals, (last?.history ?: MetricHistory()).append(vitals, last?.vitals))
-        }
-        .filterNotNull()
+internal fun vitalsSamples(read: suspend () -> Vitals): Flow<VitalsSample> = flow {
+    while (currentCoroutineContext().isActive) emit(read())
+}
+    .runningFold<Vitals, VitalsSample?>(null) { last, vitals ->
+        VitalsSample(vitals, (last?.history ?: MetricHistory()).append(vitals, last?.vitals))
+    }
+    .filterNotNull()

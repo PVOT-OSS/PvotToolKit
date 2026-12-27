@@ -48,11 +48,10 @@ fun Sparkline(
         val span = (high - low).takeIf { it > 0f } ?: 1f
 
         val stepX = size.width / (values.size - 1)
-        val points =
-            values.mapIndexed { index, value ->
-                val fraction = ((value - low) / span).coerceIn(0f, 1f)
-                Offset(x = index * stepX, y = size.height * (1f - fraction))
-            }
+        val points = values.mapIndexed { index, value ->
+            val fraction = ((value - low) / span).coerceIn(0f, 1f)
+            Offset(x = index * stepX, y = size.height * (1f - fraction))
+        }
 
         val line =
             Path().apply {
@@ -70,13 +69,16 @@ fun Sparkline(
         drawPath(
             path = fill,
             brush =
-                Brush.verticalGradient(listOf(color.copy(alpha = 0.14f), color.copy(alpha = 0.02f))),
+                Brush.verticalGradient(
+                    listOf(color.copy(alpha = 0.14f), color.copy(alpha = 0.02f))
+                ),
         )
 
         drawPath(
             path = line,
             color = color,
-            style = Stroke(width = LineWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            style =
+                Stroke(width = LineWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
 
         val last = points.last()

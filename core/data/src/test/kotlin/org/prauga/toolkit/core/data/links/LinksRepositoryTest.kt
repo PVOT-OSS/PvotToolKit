@@ -59,9 +59,10 @@ class LinksRepositoryTest {
 
     @Test
     fun `a published copy with no links falls back to the bundled copy`() = runTest {
-        val result =
-            repository { respond("""{"schema":1,"sections":[]}""", HttpStatusCode.OK, JsonHeaders) }
-                .links()
+        val result = repository {
+            respond("""{"schema":1,"sections":[]}""", HttpStatusCode.OK, JsonHeaders)
+        }
+            .links()
 
         assertTrue(result.stale)
         assertTrue(result.data.isNotEmpty())

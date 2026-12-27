@@ -28,18 +28,17 @@ internal class NavigationState(
     /** Discover's stack, then the current tab's, so Back always leaves through Discover. */
     @Composable
     fun toDecoratedEntries(entryProvider: (NavKey) -> NavEntry<NavKey>): List<NavEntry<NavKey>> {
-        val decorated =
-            backStacks.mapValues { (stackTab, stack) ->
-                rememberDecoratedNavEntries(
-                    backStack = stack,
-                    entryDecorators =
-                        listOf(
-                            rememberSaveableStateHolderNavEntryDecorator(),
-                            rememberViewModelStoreNavEntryDecorator(),
-                        ),
-                    entryProvider = { key -> entryProvider(key).keyedBy(stackTab, key) },
-                )
-            }
+        val decorated = backStacks.mapValues { (stackTab, stack) ->
+            rememberDecoratedNavEntries(
+                backStack = stack,
+                entryDecorators =
+                    listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberViewModelStoreNavEntryDecorator(),
+                    ),
+                entryProvider = { key -> entryProvider(key).keyedBy(stackTab, key) },
+            )
+        }
         val inUse =
             if (selectedTab == ToolkitDestination.DISCOVER) {
                 listOf(ToolkitDestination.DISCOVER)

@@ -78,13 +78,12 @@ class BatteryMonitorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startInForeground()
         if (loop?.isActive != true) {
-            loop =
-                scope.launch {
-                    while (isActive) {
-                        sampleOnce()
-                        delay(SAMPLE_INTERVAL_MILLIS)
-                    }
+            loop = scope.launch {
+                while (isActive) {
+                    sampleOnce()
+                    delay(SAMPLE_INTERVAL_MILLIS)
                 }
+            }
         }
         return START_STICKY
     }

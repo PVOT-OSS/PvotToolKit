@@ -41,30 +41,28 @@ class NewsRepositoryTest {
 
     @Test
     fun `offline serves the cached feed as stale`() = runTest {
-        val result =
-            repository { request ->
-                    if (request.isCacheOnly()) {
-                        respond(FEED, HttpStatusCode.OK, JsonHeaders)
-                    } else {
-                        throw IOException("offline")
-                    }
-                }
-                .news()
+        val result = repository { request ->
+            if (request.isCacheOnly()) {
+                respond(FEED, HttpStatusCode.OK, JsonHeaders)
+            } else {
+                throw IOException("offline")
+            }
+        }
+            .news()
 
         assertEquals(DataResult.Success(listOf("a"), stale = true), result.ids())
     }
 
     @Test
     fun `offline with nothing cached is an offline failure`() = runTest {
-        val result =
-            repository { request ->
-                    if (request.isCacheOnly()) {
-                        respond("", HttpStatusCode.GatewayTimeout)
-                    } else {
-                        throw IOException("offline")
-                    }
-                }
-                .news()
+        val result = repository { request ->
+            if (request.isCacheOnly()) {
+                respond("", HttpStatusCode.GatewayTimeout)
+            } else {
+                throw IOException("offline")
+            }
+        }
+            .news()
 
         assertEquals(DataResult.Failure(LoadError.OFFLINE), result)
     }
