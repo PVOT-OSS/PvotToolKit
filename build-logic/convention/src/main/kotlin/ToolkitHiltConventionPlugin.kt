@@ -7,14 +7,12 @@ import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
-import org.gradle.kotlin.dsl.dependencies
 
-/** Hilt with KSP for an Android module that already has an Android plugin applied. */
-class AndroidHiltConventionPlugin : Plugin<Project> {
+/** Hilt with KSP run one module at a time, and Lint after it. */
+class ToolkitHiltConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) =
         with(target) {
-            pluginManager.apply("com.google.devtools.ksp")
-            pluginManager.apply("com.google.dagger.hilt.android")
+            pluginManager.apply("pvot.hilt")
 
             val kspLock =
                 gradle.sharedServices.registerIfAbsent("kspSerial", KspSerialService::class.java) {
@@ -23,11 +21,6 @@ class AndroidHiltConventionPlugin : Plugin<Project> {
             val kspTasks = tasks.named { it.startsWith("ksp") && it.endsWith("Kotlin") }
             kspTasks.configureEach { usesService(kspLock) }
             orderLintAfter(kspTasks, tasks.named { it.startsWith("hiltJavaCompile") })
-
-            dependencies {
-                add("implementation", libs.lib("hilt-android"))
-                add("ksp", libs.lib("hilt-compiler"))
-            }
         }
 }
 

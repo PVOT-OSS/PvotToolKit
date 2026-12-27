@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 plugins {
-    alias(libs.plugins.toolkit.jvm.library)
+    alias(libs.plugins.pvot.jvm.library)
     alias(libs.plugins.kotlin.serialization)
 }
 
 dependencies {
     implementation(libs.kotlinx.serialization.json)
-    testImplementation(libs.junit)
 }

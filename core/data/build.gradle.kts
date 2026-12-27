@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 plugins {
-    alias(libs.plugins.toolkit.android.library)
-    alias(libs.plugins.toolkit.android.hilt)
+    alias(libs.plugins.pvot.android.library)
+    alias(libs.plugins.toolkit.hilt)
 }
 
 android { namespace = "org.prauga.toolkit.core.data" }
@@ -16,7 +16,6 @@ dependencies {
     implementation(project(":core:network"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.timber)
-    testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
 }

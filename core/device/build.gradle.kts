@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 plugins {
-    alias(libs.plugins.toolkit.android.library)
-    alias(libs.plugins.toolkit.android.hilt)
+    alias(libs.plugins.pvot.android.library)
+    alias(libs.plugins.toolkit.hilt)
 }
 
 android { namespace = "org.prauga.toolkit.core.device" }
@@ -12,6 +12,5 @@ dependencies {
     api(project(":core:model"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.timber)
-    testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
 }

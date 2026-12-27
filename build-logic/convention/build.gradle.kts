@@ -3,48 +3,61 @@
 
 plugins { `kotlin-dsl` }
 
-group = "org.prauga.toolkit.buildlogic"
-
-java { toolchain { languageVersion.set(JavaLanguageVersion.of(21)) } }
-
-kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21) } }
+group = "org.prauga.buildlogic"
 
 dependencies {
     compileOnly(libs.android.gradlePlugin)
-    compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
+    compileOnly(libs.kotlin.gradlePlugin)
+    compileOnly(libs.spotless.gradlePlugin)
     compileOnly(libs.detekt.gradlePlugin)
 }
 
 gradlePlugin {
     plugins {
         register("androidApplication") {
-            id = "toolkit.android.application"
+            id = "pvot.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
         register("androidLibrary") {
-            id = "toolkit.android.library"
+            id = "pvot.android.library"
             implementationClass = "AndroidLibraryConventionPlugin"
         }
         register("androidCompose") {
-            id = "toolkit.android.compose"
+            id = "pvot.android.compose"
             implementationClass = "AndroidComposeConventionPlugin"
         }
-        register("androidFeature") {
-            id = "toolkit.android.feature"
-            implementationClass = "AndroidFeatureConventionPlugin"
-        }
-        register("androidHilt") {
-            id = "toolkit.android.hilt"
-            implementationClass = "AndroidHiltConventionPlugin"
+        register("hilt") {
+            id = "pvot.hilt"
+            implementationClass = "HiltConventionPlugin"
         }
         register("jvmLibrary") {
-            id = "toolkit.jvm.library"
+            id = "pvot.jvm.library"
             implementationClass = "JvmLibraryConventionPlugin"
         }
-        register("kotlinQuality") {
-            id = "toolkit.kotlin.quality"
-            implementationClass = "KotlinQualityConventionPlugin"
+        register("qualitySpotless") {
+            id = "pvot.quality.spotless"
+            implementationClass = "SpotlessConventionPlugin"
+        }
+        register("qualityDetekt") {
+            id = "pvot.quality.detekt"
+            implementationClass = "DetektConventionPlugin"
+        }
+        register("toolkitApplication") {
+            id = "toolkit.application"
+            implementationClass = "ToolkitApplicationConventionPlugin"
+        }
+        register("toolkitCompose") {
+            id = "toolkit.compose"
+            implementationClass = "ToolkitComposeConventionPlugin"
+        }
+        register("toolkitHilt") {
+            id = "toolkit.hilt"
+            implementationClass = "ToolkitHiltConventionPlugin"
+        }
+        register("toolkitFeature") {
+            id = "toolkit.feature"
+            implementationClass = "ToolkitFeatureConventionPlugin"
         }
     }
 }

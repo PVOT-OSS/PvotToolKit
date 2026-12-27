@@ -5,12 +5,12 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies
 
-class AndroidFeatureConventionPlugin : Plugin<Project> {
+class ToolkitFeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) =
         with(target) {
-            pluginManager.apply("toolkit.android.library")
-            pluginManager.apply("toolkit.android.compose")
-            pluginManager.apply("toolkit.android.hilt")
+            pluginManager.apply("pvot.android.library")
+            pluginManager.apply("toolkit.compose")
+            pluginManager.apply("toolkit.hilt")
             pluginManager.apply("org.jetbrains.kotlin.plugin.serialization")
 
             dependencies {
@@ -21,7 +21,6 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
                 add("implementation", libs.lib("androidx-lifecycle-viewmodel-compose"))
                 add("implementation", libs.lib("androidx-hilt-lifecycle-viewmodel-compose"))
                 add("implementation", libs.lib("androidx-navigation3-runtime"))
-                add("testImplementation", libs.lib("junit"))
             }
         }
 }

@@ -8,26 +8,29 @@ import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.getByType
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+internal object Sdk {
+    const val COMPILE = 37
+    const val COMPILE_MINOR = 1
+    const val TARGET = 36
+}
+
+internal val JAVA_VERSION = JavaVersion.VERSION_21
+
+internal val Project.minSdk: Int
+    get() =
+        providers.gradleProperty("pvot.minSdk").orNull?.toInt()
+            ?: error("Set pvot.minSdk in gradle.properties")
 
 internal val Project.libs: VersionCatalog
     get() = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
-internal object SdkVersions {
-    const val COMPILE = 37
-    const val COMPILE_MINOR = 1
-    const val TARGET = 37
-    const val MIN = 29
-}
-
-internal object JvmVersions {
-    const val TARGET = 21
-    val JAVA: JavaVersion = JavaVersion.toVersion(TARGET)
-    val KOTLIN: JvmTarget = JvmTarget.fromTarget(TARGET.toString())
-}
-
-/** A catalog library by alias, failing with the alias named rather than an empty Optional. */
 internal fun VersionCatalog.lib(alias: String): Provider<MinimalExternalModuleDependency> =
     findLibrary(alias).orElseThrow {
         IllegalArgumentException("No library '$alias' in libs.versions.toml")
     }
+
+internal fun VersionCatalog.version(alias: String): String =
+    findVersion(alias)
+        .orElseThrow { IllegalArgumentException("No version '$alias' in libs.versions.toml") }
+        .requiredVersion

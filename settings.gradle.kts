@@ -3,7 +3,6 @@
 
 pluginManagement {
     includeBuild("build-logic")
-    includeBuild("PvotLib/build-logic") { name = "pvot-build-logic" }
     repositories {
         google {
             content {
@@ -24,6 +23,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://pvot-oss.github.io/PvotLib/maven") {
+            content { includeGroup("com.prauga.pvot") }
+        }
         maven("https://pvot-oss.github.io/PvotCloud/maven") {
             content { includeGroup("org.prauga.cloud") }
         }
@@ -70,10 +72,6 @@ include(":feature:more")
 
 include(":feature:licenses")
 
-include(":design-system")
+include(":quality:konsist")
 
-project(":design-system").projectDir = file("PvotLib/design-system")
-
-include(":core-ui")
-
-project(":core-ui").projectDir = file("PvotLib/core-ui")
+if (file("PvotLib/settings.gradle.kts").exists()) includeBuild("PvotLib")

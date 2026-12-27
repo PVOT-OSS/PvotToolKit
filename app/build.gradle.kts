@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 plugins {
-    alias(libs.plugins.toolkit.android.application)
-    alias(libs.plugins.toolkit.android.compose)
-    alias(libs.plugins.toolkit.android.hilt)
+    alias(libs.plugins.toolkit.application)
+    alias(libs.plugins.toolkit.compose)
+    alias(libs.plugins.toolkit.hilt)
+    alias(libs.plugins.dependency.guard)
 }
+
+dependencyGuard { configuration("releaseRuntimeClasspath") { tree = true } }
 
 android {
     namespace = "org.prauga.toolkit"
@@ -14,7 +17,10 @@ android {
 
     buildFeatures { buildConfig = true }
 
-    buildTypes { release { optimization { enable = false } } }
+    buildTypes {
+        debug { applicationIdSuffix = ".dev" }
+        release { optimization { enable = false } }
+    }
 }
 
 dependencies {
@@ -43,6 +49,4 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.coil.svg)
     implementation(libs.timber)
-
-    testImplementation(libs.junit)
 }
