@@ -724,11 +724,6 @@
 |    +--- androidx.savedstate:savedstate:1.2.0 -> 1.4.0 (*)
 |    +--- javax.inject:javax.inject:1
 |    \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.21 -> 2.4.21 (*)
-+--- org.prauga.cloud:sdk-agent:0.1.0
-|    +--- org.prauga.cloud:sdk-api:0.1.0
-|    |    +--- androidx.core:core-ktx:1.19.1 (*)
-|    |    \--- org.jetbrains.kotlin:kotlin-stdlib:2.4.21 (*)
-|    \--- org.jetbrains.kotlin:kotlin-stdlib:2.4.21 (*)
 +--- project ':feature:devices'
 |    +--- org.jetbrains.kotlin:kotlin-stdlib:2.4.21 (*)
 |    +--- androidx.compose:compose-bom:2026.02.01 (*)

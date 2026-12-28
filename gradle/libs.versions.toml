@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 [versions]
-pvotCloud = "0.1.0"
 # MAJOR.MINOR.PATCH; versionCode = MAJOR * 10000 + MINOR * 100 + PATCH, so MINOR and PATCH stay below 100.
 app = "1.0.0"
 agp = "9.5.2"
@@ -34,7 +33,6 @@ konsist = "0.18.1"
 pvot = "1.2.0"
 
 [libraries]
-pvot-cloud-sdk-agent = { group = "org.prauga.cloud", name = "sdk-agent", version.ref = "pvotCloud" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 konsist = { group = "com.lemonappdev", name = "konsist", version.ref = "konsist" }
 pvot-design-system = { group = "com.prauga.pvot", name = "design-system", version.ref = "pvot" }

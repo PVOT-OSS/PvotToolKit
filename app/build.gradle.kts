@@ -24,7 +24,6 @@ android {
 }
 
 dependencies {
-    implementation(libs.pvot.cloud.sdk.agent)
     implementation(project(":feature:devices"))
     implementation(project(":feature:device-info"))
     implementation(project(":feature:builds"))
