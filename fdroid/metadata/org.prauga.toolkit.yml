@@ -11,8 +11,8 @@ IssueTracker: https://github.com/PVOT-OSS/PvotToolKit/issues
 WebSite: ""
 Categories:
   - System
-CurrentVersion: "1.0.0"
-CurrentVersionCode: 10000
+CurrentVersion: "1.1.0"
+CurrentVersionCode: 10100
 Description: |
   Pvot Toolkit is the companion app for Team StormBreaker's open-source custom
   kernels. Without root it shows live per-core CPU load and frequencies read
@@ -26,9 +26,9 @@ RepoType: git
 Repo: https://github.com/PVOT-OSS/PvotToolKit.git
 
 Builds:
-  - versionName: 1.0.0
-    versionCode: 10000
-    commit: v1.0.0
+  - versionName: 1.1.0
+    versionCode: 10100
+    commit: v1.1.0
     subdir: app
     submodules: true
     sudo:

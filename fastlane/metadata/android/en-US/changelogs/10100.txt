@@ -1,0 +1,5 @@
+A new look, a much smaller download and more honest readings
+• Every screen redesigned, with clearer titles, page transitions and support for large text
+• Smaller app that opens faster
+• CPU: a sleeping core no longer shows as 100% busy
+• Device screens have a back button, and the battery monitor is a proper switch
