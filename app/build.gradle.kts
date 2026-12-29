@@ -10,6 +10,8 @@ plugins {
 
 dependencyGuard { configuration("releaseRuntimeClasspath") { tree = true } }
 
+base { archivesName = "PvotToolkit-v${libs.versions.app.get()}" }
+
 android {
     namespace = "org.prauga.toolkit"
 
